@@ -75,13 +75,13 @@ const SortableQuestion = ({ question, onUpdate, onDelete }: SortableQuestionProp
         
         {['radio', 'checkbox'].includes(question.type) && (
           <div className="mb-2">
-            {question.options.map((option, index) => (
+            {(question.options || []).map((option, index) => (
               <div key={index} className="flex items-center mb-1">
                 <input
                   type="text"
                   value={option}
                   onChange={(e) => {
-                    const newOptions = [...question.options];
+                    const newOptions = [...(question.options || [])];
                     newOptions[index] = e.target.value;
                     onUpdate(question.id, { options: newOptions });
                   }}
@@ -89,7 +89,7 @@ const SortableQuestion = ({ question, onUpdate, onDelete }: SortableQuestionProp
                 />
                 <button
                   onClick={() => {
-                    const newOptions = question.options.filter((_, i) => i !== index);
+                    const newOptions = (question.options || []).filter((_, i) => i !== index);
                     onUpdate(question.id, { options: newOptions });
                   }}
                   className="text-red-500 hover:text-red-700"
@@ -100,7 +100,7 @@ const SortableQuestion = ({ question, onUpdate, onDelete }: SortableQuestionProp
             ))}
             <button
               onClick={() => {
-                onUpdate(question.id, { options: [...question.options, `选项${question.options.length + 1}`] });
+                onUpdate(question.id, { options: [...(question.options || []), `选项${(question.options || []).length + 1}`] });
               }}
               className="text-sm text-blue-600 hover:text-blue-800"
             >
@@ -315,12 +315,14 @@ const EditQuestionnairePage = () => {
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
             <SortableContext items={questions.map(q => q.id)} strategy={verticalListSortingStrategy}>
               {questions.map((question) => (
-                <SortableQuestion 
-                  key={question.id} 
-                  question={question} 
-                  onUpdate={handleUpdateQuestion} 
-                  onDelete={handleDeleteQuestion} 
-                />
+                question ? (
+                  <SortableQuestion 
+                    key={question.id} 
+                    question={question} 
+                    onUpdate={handleUpdateQuestion} 
+                    onDelete={handleDeleteQuestion} 
+                  />
+                ) : null
               ))}
             </SortableContext>
           </DndContext>
