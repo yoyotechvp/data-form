@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import { DndContext, useSensor, useSensors, PointerSensor, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -22,27 +23,29 @@ interface Questionnaire {
   settings: any;
 }
 
-const EditQuestionnairePage = ({ params }: { params: { id: string } }) => {
+const EditQuestionnairePage = () => {
+  const params = useParams<{ id: string }>();
   const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
+  const id = params.id;
 
   useEffect(() => {
     // 加载问卷信息
-    fetch(`/api/questionnaires?id=${params.id}`)
+    fetch(`/api/questionnaires?id=${id}`)
       .then(res => res.json())
       .then(data => {
         setQuestionnaire(data);
       });
 
     // 加载问题列表
-    fetch(`/api/questions?questionnaireId=${params.id}`)
+    fetch(`/api/questions?questionnaireId=${id}`)
       .then(res => res.json())
       .then(data => {
         setQuestions(data);
         setLoading(false);
       });
-  }, [params.id]);
+  }, [id]);
 
   const handleSaveQuestionnaire = () => {
     if (questionnaire) {

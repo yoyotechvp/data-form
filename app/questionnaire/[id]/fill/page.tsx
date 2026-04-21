@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 
 interface Question {
   id: string;
@@ -19,30 +20,32 @@ interface Questionnaire {
   settings: any;
 }
 
-const FillQuestionnairePage = ({ params }: { params: { id: string } }) => {
+const FillQuestionnairePage = () => {
+  const params = useParams<{ id: string }>();
   const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const id = params.id;
 
   useEffect(() => {
     // 加载问卷信息
-    fetch(`/api/questionnaires?id=${params.id}`)
+    fetch(`/api/questionnaires?id=${id}`)
       .then(res => res.json())
       .then(data => {
         setQuestionnaire(data);
       });
 
     // 加载问题列表
-    fetch(`/api/questions?questionnaireId=${params.id}`)
+    fetch(`/api/questions?questionnaireId=${id}`)
       .then(res => res.json())
       .then(data => {
         setQuestions(data);
         setLoading(false);
       });
-  }, [params.id]);
+  }, [id]);
 
   const handleAnswerChange = (questionId: string, value: any) => {
     setAnswers(prev => ({ ...prev, [questionId]: value }));

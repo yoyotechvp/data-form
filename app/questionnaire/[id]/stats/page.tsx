@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 
 interface Question {
   id: string;
@@ -27,35 +28,37 @@ interface Questionnaire {
   settings: any;
 }
 
-const StatsQuestionnairePage = ({ params }: { params: { id: string } }) => {
+const StatsQuestionnairePage = () => {
+  const params = useParams<{ id: string }>();
   const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [responses, setResponses] = useState<Response[]>([]);
   const [loading, setLoading] = useState(true);
+  const id = params.id;
 
   useEffect(() => {
     // 加载问卷信息
-    fetch(`/api/questionnaires?id=${params.id}`)
+    fetch(`/api/questionnaires?id=${id}`)
       .then(res => res.json())
       .then(data => {
         setQuestionnaire(data);
       });
 
     // 加载问题列表
-    fetch(`/api/questions?questionnaireId=${params.id}`)
+    fetch(`/api/questions?questionnaireId=${id}`)
       .then(res => res.json())
       .then(data => {
         setQuestions(data);
       });
 
     // 加载响应数据
-    fetch(`/api/responses?questionnaireId=${params.id}`)
+    fetch(`/api/responses?questionnaireId=${id}`)
       .then(res => res.json())
       .then(data => {
         setResponses(data);
         setLoading(false);
       });
-  }, [params.id]);
+  }, [id]);
 
   const exportToCSV = () => {
     if (questions.length === 0 || responses.length === 0) return;
