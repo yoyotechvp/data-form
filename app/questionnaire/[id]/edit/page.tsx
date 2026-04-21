@@ -23,6 +23,106 @@ interface Questionnaire {
   settings: any;
 }
 
+interface SortableQuestionProps {
+  question: Question;
+  onUpdate: (id: string, updates: Partial<Question>) => void;
+  onDelete: (id: string) => void;
+}
+
+const SortableQuestion = ({ question, onUpdate, onDelete }: SortableQuestionProps) => {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+    id: question.id,
+  });
+
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  };
+
+  const getQuestionTypeName = (type: string) => {
+    const types = {
+      radio: '单选',
+      checkbox: '多选',
+      text: '填空',
+      rating: '评分',
+    };
+    return types[type as keyof typeof types] || type;
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="bg-white p-4 rounded-lg shadow-sm mb-4 border border-gray-200">
+      <div className="flex items-center mb-2">
+        <div {...attributes} {...listeners} className="cursor-move mr-2 text-gray-400">
+          ≡
+        </div>
+        <h3 className="flex-1 font-medium">{question.content}</h3>
+        <span className="text-sm text-gray-500 mr-2">{getQuestionTypeName(question.type)}</span>
+        <button
+          onClick={() => onDelete(question.id)}
+          className="text-red-500 hover:text-red-700"
+        >
+          删除
+        </button>
+      </div>
+      
+      <div className="mt-2">
+        <input
+          type="text"
+          value={question.content}
+          onChange={(e) => onUpdate(question.id, { content: e.target.value })}
+          className="w-full p-2 border border-gray-300 rounded-md mb-2"
+        />
+        
+        {['radio', 'checkbox'].includes(question.type) && (
+          <div className="mb-2">
+            {question.options.map((option, index) => (
+              <div key={index} className="flex items-center mb-1">
+                <input
+                  type="text"
+                  value={option}
+                  onChange={(e) => {
+                    const newOptions = [...question.options];
+                    newOptions[index] = e.target.value;
+                    onUpdate(question.id, { options: newOptions });
+                  }}
+                  className="flex-1 p-1 border border-gray-300 rounded-md mr-2"
+                />
+                <button
+                  onClick={() => {
+                    const newOptions = question.options.filter((_, i) => i !== index);
+                    onUpdate(question.id, { options: newOptions });
+                  }}
+                  className="text-red-500 hover:text-red-700"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            <button
+              onClick={() => {
+                onUpdate(question.id, { options: [...question.options, `选项${question.options.length + 1}`] });
+              }}
+              className="text-sm text-blue-600 hover:text-blue-800"
+            >
+              添加选项
+            </button>
+          </div>
+        )}
+        
+        <div className="flex items-center mt-2">
+          <input
+            type="checkbox"
+            checked={question.required}
+            onChange={(e) => onUpdate(question.id, { required: e.target.checked })}
+            className="mr-2"
+          />
+          <label>必填</label>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const EditQuestionnairePage = () => {
   const params = useParams<{ id: string }>();
   const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
@@ -39,20 +139,30 @@ const EditQuestionnairePage = () => {
   );
 
   useEffect(() => {
+    let mounted = true;
+
     // 加载问卷信息
     fetch(`/api/questionnaires?id=${id}`)
       .then(res => res.json())
       .then(data => {
-        setQuestionnaire(data);
+        if (mounted) {
+          setQuestionnaire(data);
+        }
       });
 
     // 加载问题列表
     fetch(`/api/questions?questionnaireId=${id}`)
       .then(res => res.json())
       .then(data => {
-        setQuestions(data);
-        setLoading(false);
+        if (mounted) {
+          setQuestions(data);
+          setLoading(false);
+        }
       });
+
+    return () => {
+      mounted = false;
+    };
   }, [id]);
 
   const handleSaveQuestionnaire = () => {
@@ -130,90 +240,6 @@ const EditQuestionnairePage = () => {
     return types[type as keyof typeof types] || type;
   };
 
-  const SortableQuestion = ({ question }: { question: Question }) => {
-    const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
-      id: question.id,
-    });
-
-    const style = {
-      transform: CSS.Translate.toString(transform),
-      transition,
-    };
-
-    return (
-      <div ref={setNodeRef} style={style} className="bg-white p-4 rounded-lg shadow-sm mb-4 border border-gray-200">
-        <div className="flex items-center mb-2">
-          <div {...attributes} {...listeners} className="cursor-move mr-2 text-gray-400">
-            ≡
-          </div>
-          <h3 className="flex-1 font-medium">{question.content}</h3>
-          <span className="text-sm text-gray-500 mr-2">{getQuestionTypeName(question.type)}</span>
-          <button
-            onClick={() => handleDeleteQuestion(question.id)}
-            className="text-red-500 hover:text-red-700"
-          >
-            删除
-          </button>
-        </div>
-        
-        <div className="mt-2">
-          <input
-            type="text"
-            value={question.content}
-            onChange={(e) => handleUpdateQuestion(question.id, { content: e.target.value })}
-            className="w-full p-2 border border-gray-300 rounded-md mb-2"
-          />
-          
-          {['radio', 'checkbox'].includes(question.type) && (
-            <div className="mb-2">
-              {question.options.map((option, index) => (
-                <div key={index} className="flex items-center mb-1">
-                  <input
-                    type="text"
-                    value={option}
-                    onChange={(e) => {
-                      const newOptions = [...question.options];
-                      newOptions[index] = e.target.value;
-                      handleUpdateQuestion(question.id, { options: newOptions });
-                    }}
-                    className="flex-1 p-1 border border-gray-300 rounded-md mr-2"
-                  />
-                  <button
-                    onClick={() => {
-                      const newOptions = question.options.filter((_, i) => i !== index);
-                      handleUpdateQuestion(question.id, { options: newOptions });
-                    }}
-                    className="text-red-500 hover:text-red-700"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-              <button
-                onClick={() => {
-                  handleUpdateQuestion(question.id, { options: [...question.options, `选项${question.options.length + 1}`] });
-                }}
-                className="text-sm text-blue-600 hover:text-blue-800"
-              >
-                添加选项
-              </button>
-            </div>
-          )}
-          
-          <div className="flex items-center mt-2">
-            <input
-              type="checkbox"
-              checked={question.required}
-              onChange={(e) => handleUpdateQuestion(question.id, { required: e.target.checked })}
-              className="mr-2"
-            />
-            <label>必填</label>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   if (loading || !questionnaire) {
     return <div className="p-6">加载中...</div>;
   }
@@ -289,7 +315,12 @@ const EditQuestionnairePage = () => {
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
             <SortableContext items={questions.map(q => q.id)} strategy={verticalListSortingStrategy}>
               {questions.map((question) => (
-                <SortableQuestion key={question.id} question={question} />
+                <SortableQuestion 
+                  key={question.id} 
+                  question={question} 
+                  onUpdate={handleUpdateQuestion} 
+                  onDelete={handleDeleteQuestion} 
+                />
               ))}
             </SortableContext>
           </DndContext>
