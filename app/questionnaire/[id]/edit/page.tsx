@@ -30,6 +30,14 @@ const EditQuestionnairePage = () => {
   const [loading, setLoading] = useState(true);
   const id = params.id;
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
+
   useEffect(() => {
     // 加载问卷信息
     fetch(`/api/questionnaires?id=${id}`)
@@ -209,14 +217,6 @@ const EditQuestionnairePage = () => {
   if (loading || !questionnaire) {
     return <div className="p-6">加载中...</div>;
   }
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    })
-  );
 
   return (
     <div className="min-h-screen bg-gray-50">
