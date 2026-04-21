@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db, initDb } from '@/lib/db';
 import { questionnaires } from '@/lib/schema';
+import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 
 initDb();
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
   const id = url.searchParams.get('id');
   
   if (id) {
-    const questionnaire = await db.select().from(questionnaires).where(questionnaires.id.eq(id)).get();
+    const questionnaire = await db.select().from(questionnaires).where(eq(questionnaires.id, id)).get();
     if (questionnaire) {
       return NextResponse.json({
         ...questionnaire,
@@ -53,7 +54,7 @@ export async function PUT(req: NextRequest) {
     description,
     settings: JSON.stringify(settings),
     updatedAt: Date.now(),
-  }).where(questionnaires.id.eq(id));
+  }).where(eq(questionnaires.id, id));
   
   return NextResponse.json({ id, title, description, settings });
 }
@@ -63,7 +64,7 @@ export async function DELETE(req: NextRequest) {
   const id = url.searchParams.get('id');
   
   if (id) {
-    await db.delete(questionnaires).where(questionnaires.id.eq(id));
+    await db.delete(questionnaires).where(eq(questionnaires.id, id));
     return NextResponse.json({ success: true });
   }
   

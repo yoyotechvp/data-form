@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { responses } from '@/lib/schema';
+import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 
 export async function POST(req: NextRequest) {
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
   
   if (questionnaireId) {
     const responsesList = await db.select().from(responses)
-      .where(responses.questionnaireId.eq(questionnaireId))
+      .where(eq(responses.questionnaireId, questionnaireId))
       .all();
     
     return NextResponse.json(responsesList.map(r => ({
